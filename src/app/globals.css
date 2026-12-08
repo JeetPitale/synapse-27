@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+:root {
+  --midnight-ocean: #080F16;
+  --deep-navy: #10232D;
+  --antique-gold: #C6A15B;
+  --weathered-bronze: #8B6239;
+  --pirate-crimson: #742B2B;
+  --ancient-parchment: #D8C6A3;
+  --ivory: #F3E9D2;
+  --muted-sand: #A89B85;
+  --weathered-wood: #30241C;
+}
+
+@theme inline {
+  --color-ocean: #080F16;
+  --color-navy: #10232D;
+  --color-gold: #C6A15B;
+  --color-bronze: #8B6239;
+  --color-crimson: #742B2B;
+  --color-parchment: #D8C6A3;
+  --color-ivory: #F3E9D2;
+  --color-sand: #A89B85;
+  --color-wood: #30241C;
+  --font-display: var(--font-cinzel-decorative), serif;
+  --font-heading: var(--font-cinzel), serif;
+  --font-decorative: var(--font-im-fell), serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #080F16;
+  color: #F3E9D2;
+}
+
+body {
+  background-color: #080F16;
+  color: #F3E9D2;
+  font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-cinzel-decorative), serif;
+}
+
+.font-heading {
+  font-family: var(--font-cinzel), serif;
+}
+
+.font-decorative {
+  font-family: var(--font-im-fell), serif;
+}
+
+/* Engraved Pirate Buttons & Borders */
+.btn-galleon {
+  position: relative;
+  background: linear-gradient(180deg, #3a2a1e 0%, #241912 100%);
+  border: 1px solid #C6A15B;
+  color: #F3E9D2;
+  box-shadow: inset 0 1px 0 rgba(243, 233, 210, 0.18), 0 8px 24px rgba(0, 0, 0, 0.55);
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.btn-galleon:hover {
+  transform: translateY(-2px);
+  border-color: #e4c47d;
+  box-shadow: inset 0 1px 0 rgba(243, 233, 210, 0.3), 0 12px 28px rgba(198, 161, 91, 0.2);
+}
+
+.btn-crimson {
+  background: linear-gradient(180deg, #8a3434 0%, #5e2020 100%);
+  border: 1px solid #C6A15B;
+  color: #F3E9D2;
+  box-shadow: inset 0 1px 0 rgba(243, 233, 210, 0.2), 0 8px 24px rgba(0, 0, 0, 0.5);
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.btn-crimson:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 rgba(243, 233, 210, 0.3), 0 12px 28px rgba(116, 43, 43, 0.4);
+}
+
+/* Subtle Parchment Surface */
+.parchment-surface {
+  background-color: #D8C6A3;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 248, 230, 0.35), transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(139, 98, 57, 0.2), transparent 60%),
+    url("/images/parchment-texture.jpg");
+  background-size: cover;
+  background-position: center;
+  color: #21160f;
+}
+
+/* Maritime Divider */
+.rope-divider {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(139, 98, 57, 0.4) 15%,
+    rgba(198, 161, 91, 0.85) 50%,
+    rgba(139, 98, 57, 0.4) 85%,
+    transparent 100%
+  );
+}
+
+/* Accessible focus indicator */
+:focus-visible {
+  outline: 2px solid #C6A15B;
+  outline-offset: 2px;
+}
+
+/* Antique Gold Subtle Scrollbar */
+.scrollbar-gold {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(198, 161, 91, 0.55) rgba(8, 15, 22, 0.4);
+}
+.scrollbar-gold::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar-gold::-webkit-scrollbar-track {
+  background: rgba(8, 15, 22, 0.4);
+  border-radius: 9999px;
+}
+.scrollbar-gold::-webkit-scrollbar-thumb {
+  background: rgba(198, 161, 91, 0.55);
+  border-radius: 9999px;
+}
+.scrollbar-gold::-webkit-scrollbar-thumb:hover {
+  background: rgba(198, 161, 91, 0.85);
+}
+
+@keyframes compassSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes lanternFlicker {
+  0%, 100% { opacity: 0.85; filter: drop-shadow(0 0 8px rgba(198, 161, 91, 0.45)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 14px rgba(235, 194, 110, 0.7)); }
+}
+
+@keyframes gentleBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.animate-compass {
+  animation: compassSpin 18s linear infinite;
+}
+
+.animate-lantern {
+  animation: lanternFlicker 3.6s ease-in-out infinite;
+}
+
+.animate-bob {
+  animation: gentleBob 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-compass,
+  .animate-lantern,
+  .animate-bob {
+    animation: none !important;
+  }
+}

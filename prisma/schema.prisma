@@ -1,0 +1,564 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  PARTICIPANT
+  CHECKIN_VOLUNTEER
+  CONTENT_MANAGER
+  FINANCE_TEAM
+  EVENT_COORDINATOR
+  SUPER_ADMIN
+}
+
+enum RegistrationType {
+  INDIVIDUAL
+  TEAM
+  BOTH
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+}
+
+enum TeamInviteStatus {
+  INVITED
+  JOINED
+  DECLINED
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum TicketStatus {
+  ACTIVE
+  USED
+  CANCELLED
+  EXPIRED
+}
+
+enum SponsorTier {
+  TITLE
+  CO_TITLE
+  PLATINUM
+  ASSOCIATE
+  PARTNER
+}
+
+enum GalleryMediaType {
+  IMAGE
+  YOUTUBE
+}
+
+enum EnquiryStatus {
+  NEW
+  IN_REVIEW
+  RESOLVED
+  ARCHIVED
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        RoleName @unique
+  label       String
+  description String
+  permissions Json
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id                  String                   @id @default(cuid())
+  email               String                   @unique
+  passwordHash        String?
+  googleId            String?                  @unique
+  synapseId           String                   @unique
+  emailVerified       Boolean                  @default(false)
+  emailVerifiedAt     DateTime?
+  isActive            Boolean                  @default(true)
+  roleId              String
+  role                Role                     @relation(fields: [roleId], references: [id])
+  profile             UserProfile?
+  registrations       EventRegistration[]
+  ledTeams            Team[]                   @relation("TeamLeader")
+  teamMemberships     TeamMember[]
+  paymentOrders       PaymentOrder[]
+  payments            Payment[]
+  tickets             Ticket[]
+  checkInsPerformed   CheckIn[]                @relation("CheckInVolunteer")
+  bookmarks           EventBookmark[]
+  auditLogs           AuditLog[]
+  verificationTokens  EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  @@index([email])
+  @@index([synapseId])
+  @@index([roleId])
+}
+
+model UserProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName   String
+  mobile     String?
+  college    String?
+  course     String?
+  yearOfStudy String?
+  city       String?
+  avatarUrl  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model EventCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  islandName  String
+  description String
+  landmark    String
+  mapX        Int      @default(50)
+  mapY        Int      @default(50)
+  sortOrder   Int      @default(0)
+  events      Event[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Event {
+  id                   String              @id @default(cuid())
+  slug                 String              @unique
+  title                String
+  subtitle             String?
+  shortDescription     String
+  fullDescription      String
+  rules                String
+  eligibility          String
+  posterUrl            String?
+  rulebookUrl          String?
+  categoryId           String
+  category             EventCategory       @relation(fields: [categoryId], references: [id])
+  participationType    RegistrationType    @default(INDIVIDUAL)
+  minTeamSize          Int                 @default(1)
+  maxTeamSize          Int                 @default(1)
+  registrationFeeInr   Int                 @default(0)
+  maxParticipants      Int                 @default(100)
+  waitlistEnabled      Boolean             @default(true)
+  registrationOpen     Boolean             @default(true)
+  registrationDeadline DateTime
+  venue                String
+  prizeSummary         String?
+  coordinatorName      String
+  coordinatorContact   String
+  isFeatured           Boolean             @default(false)
+  isArchived           Boolean             @default(false)
+  isDemoData           Boolean             @default(true)
+  schedules            EventSchedule[]
+  registrations        EventRegistration[]
+  teams                Team[]
+  bookmarks            EventBookmark[]
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([categoryId])
+  @@index([slug])
+  @@index([isArchived, registrationOpen])
+}
+
+model EventSchedule {
+  id          String   @id @default(cuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  dayNumber   Int
+  roundTitle  String
+  startTime   DateTime
+  endTime     DateTime
+  venue       String
+  status      String   @default("Scheduled")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([eventId])
+  @@index([dayNumber, startTime])
+}
+
+model Team {
+  id            String              @id @default(cuid())
+  name          String
+  inviteCode    String              @unique
+  eventId       String
+  event         Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  leaderId      String
+  leader        User                @relation("TeamLeader", fields: [leaderId], references: [id])
+  members       TeamMember[]
+  registrations EventRegistration[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@unique([eventId, name])
+  @@index([inviteCode])
+  @@index([eventId])
+}
+
+model TeamMember {
+  id        String           @id @default(cuid())
+  teamId    String
+  team      Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?            @relation(fields: [userId], references: [id])
+  email     String
+  roleLabel String           @default("Crew Member")
+  status    TeamInviteStatus @default(INVITED)
+  joinedAt  DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([teamId, email])
+  @@index([userId])
+}
+
+model EventRegistration {
+  id          String             @id @default(cuid())
+  userId      String
+  user        User               @relation(fields: [userId], references: [id])
+  eventId     String
+  event       Event              @relation(fields: [eventId], references: [id])
+  teamId      String?
+  team        Team?              @relation(fields: [teamId], references: [id])
+  status      RegistrationStatus @default(CONFIRMED)
+  notes       String?
+  cancelledAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@unique([userId, eventId])
+  @@index([eventId, status])
+  @@index([userId])
+}
+
+model EventBookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, eventId])
+}
+
+model PassCategory {
+  id                 String         @id @default(cuid())
+  slug               String         @unique
+  name               String
+  subtitle           String
+  description        String
+  benefits           Json
+  priceInr           Int            @default(0)
+  currency           String         @default("INR")
+  totalQuota         Int            @default(500)
+  soldCount          Int            @default(0)
+  validDays          String
+  isApproved         Boolean        @default(false)
+  isActive           Boolean        @default(false)
+  isDemoData         Boolean        @default(true)
+  sortOrder          Int            @default(0)
+  paymentOrders      PaymentOrder[]
+  tickets            Ticket[]
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+}
+
+model PaymentOrder {
+  id                String       @id @default(cuid())
+  orderCode         String       @unique
+  razorpayOrderId   String?      @unique
+  userId            String
+  user              User         @relation(fields: [userId], references: [id])
+  passCategoryId    String
+  passCategory      PassCategory @relation(fields: [passCategoryId], references: [id])
+  quantity          Int          @default(1)
+  amountPaise       Int
+  currency          String       @default("INR")
+  status            PaymentStatus @default(CREATED)
+  isSandbox         Boolean      @default(true)
+  idempotencyKey    String       @unique
+  payments          Payment[]
+  tickets           Ticket[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([passCategoryId])
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  paymentOrderId     String
+  paymentOrder       PaymentOrder  @relation(fields: [paymentOrderId], references: [id])
+  userId             String
+  user               User          @relation(fields: [userId], references: [id])
+  razorpayPaymentId  String?       @unique
+  razorpaySignature  String?
+  method             String?
+  amountPaise        Int
+  currency           String        @default("INR")
+  status             PaymentStatus @default(CREATED)
+  webhookEventId     String?       @unique
+  reconciled         Boolean       @default(false)
+  reconciledAt       DateTime?
+  rawPayload         Json?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([paymentOrderId])
+}
+
+model Ticket {
+  id             String       @id @default(cuid())
+  ticketCode     String       @unique
+  qrPayload      String
+  qrSignature    String
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  passCategoryId String
+  passCategory   PassCategory @relation(fields: [passCategoryId], references: [id])
+  paymentOrderId String
+  paymentOrder   PaymentOrder @relation(fields: [paymentOrderId], references: [id])
+  status         TicketStatus @default(ACTIVE)
+  issuedAt       DateTime     @default(now())
+  checkIns       CheckIn[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([ticketCode])
+}
+
+model CheckIn {
+  id             String   @id @default(cuid())
+  ticketId       String
+  ticket         Ticket   @relation(fields: [ticketId], references: [id])
+  volunteerId    String
+  volunteer      User     @relation("CheckInVolunteer", fields: [volunteerId], references: [id])
+  gateName       String   @default("Main Harbour Gate")
+  checkedInAt    DateTime @default(now())
+  notes          String?
+
+  @@unique([ticketId])
+  @@index([volunteerId])
+}
+
+model Artist {
+  id              String    @id @default(cuid())
+  nightNumber     Int       @unique
+  nightDateLabel  String
+  stageName       String
+  isRevealed      Boolean   @default(false)
+  revealAt        DateTime?
+  genre           String?
+  bio             String?
+  imageUrl        String?
+  performanceTime String?
+  venue           String    @default("Open Air Amphitheatre, DA-IICT")
+  passCtaEnabled  Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Sponsor {
+  id            String      @id @default(cuid())
+  name          String
+  tier          SponsorTier
+  customTier    String?
+  logoUrl       String?
+  websiteUrl    String?
+  description   String?
+  logoSize      String      @default("md")
+  isApproved    Boolean     @default(false)
+  sortOrder     Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Committee {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  name        String
+  description String?
+  sortOrder   Int           @default(0)
+  members     TeamProfile[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model TeamProfile {
+  id          String    @id @default(cuid())
+  name        String
+  designation String
+  committeeId String
+  committee   Committee @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  photoUrl    String?
+  publicEmail String?
+  linkedinUrl String?
+  instagramUrl String?
+  consentGiven Boolean  @default(false)
+  isDemoData  Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([committeeId])
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  priority    String   @default("NORMAL")
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model GalleryAsset {
+  id           String           @id @default(cuid())
+  title        String
+  category     String
+  mediaType    GalleryMediaType @default(IMAGE)
+  url          String
+  thumbnailUrl String?
+  caption      String?
+  editionYear  String           @default("Archive")
+  isDemoData   Boolean          @default(true)
+  sortOrder    Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model ContactEnquiry {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  category  String
+  message   String
+  status    EnquiryStatus @default(NEW)
+  ipHash    String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status])
+}
+
+model SponsorshipEnquiry {
+  id               String        @id @default(cuid())
+  contactName      String
+  organisationName String
+  email            String
+  phone            String?
+  preferredTier    String
+  message          String
+  status           EnquiryStatus @default(NEW)
+  ipHash           String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([status])
+}
+
+model FaqItem {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  category    String   @default("General")
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model FestivalConfiguration {
+  id                    String   @id @default("primary")
+  festivalName          String   @default("Synapse ’27")
+  themeTitle            String   @default("Pirates of the Caribbean")
+  tagline               String   @default("Beyond the Horizon. Beyond the Ordinary.")
+  universityName        String   @default("Dhirubhai Ambani University (DA-IICT)")
+  locationLabel         String   @default("Gandhinagar, Gujarat, India")
+  proposedDatesLabel    String   @default("4–7 March 2027")
+  startDateIso          String   @default("2027-03-04T09:00:00+05:30")
+  endDateIso            String   @default("2027-03-07T23:30:00+05:30")
+  durationLabel         String   @default("Four days")
+  legacyYears           Int      @default(21)
+  historicalFootfall    String   @default("50,000+")
+  eventsCountLabel      String   @default("30+")
+  historicalReach       String   @default("1M+")
+  instagramUrl          String   @default("https://www.instagram.com/synapsedaiict/")
+  youtubeUrl            String   @default("https://www.youtube.com/@SynapseDAIICT")
+  sponsorshipEmail      String   @default("jeetpitale.synapse@gmail.com")
+  supportEmail          String   @default("jeetpitale.synapse@gmail.com")
+  passesPubliclyEnabled Boolean  @default(false)
+  pronitesNotice        String   @default("Artist lineups will be announced soon upon official committee confirmation.")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([entityType, createdAt])
+}
